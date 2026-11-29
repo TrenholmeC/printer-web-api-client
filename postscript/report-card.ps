@@ -1,0 +1,126 @@
+
+/Courier-Bold findfont 16 scalefont setfont
+
+/a_courses [
+    (CIS-2232 Advanced OOP)
+    (CIS-1360 Operating Systems)
+    (CIS-2225 Windows Programming)
+] def
+
+/a_grades [
+    75.5
+    85
+    92.75
+] def
+
+/makeBox {
+    gsave
+    2 dict begin
+
+    /@h exch def
+    /@l exch def
+
+    @l 0 rlineto
+    0 @h neg rlineto
+    @l neg 0 rlineto
+    closepath
+    stroke
+
+    end
+    grestore
+} def
+
+/makeText {
+    gsave
+    3 dict begin
+
+    /@t exch def
+    /@y exch def
+    /@x exch def
+
+    @x @y rmoveto
+    @t show
+
+    end
+    grestore
+} def
+
+/makeGradeRow {
+    gsave
+    2 dict begin
+
+    /@grade exch def
+    /@course exch def
+
+    300 25 makeBox
+    4 -16 @course makeText
+    300 0 rmoveto
+    70 25 makeBox
+    4 -16 @grade 10 string cvs makeText
+
+    end
+    grestore
+} def
+
+/to2dec {
+    10 dict begin
+    /n exch def
+    
+    % Track sign and work with absolute value
+    /neg n 0 lt def
+    /n n abs def
+    
+    % Multiply by 100, round, and convert to integer
+    /cents n 100 mul round cvi def
+    
+    % Separate whole part and fractional part
+    /whole cents 100 idiv def
+    /frac cents 100 mod def
+    
+    % Convert parts to strings
+    /wstr whole 20 string cvs def
+    /fstr frac 2 string cvs def
+    
+    % Pad fractional part with a leading zero if < 10
+    frac 10 lt {
+        /fstr (00) 2 string copy def
+        fstr 1 frac 1 string cvs putinterval
+    } if
+    
+    % Calculate total length: whole + '.' + 2 decimals + optional '-'
+    /len wstr length 3 add neg { 1 add } if def
+    /out len string def
+    /idx 0 def
+    
+    % Add minus sign if negative (and not rounding to 0.00)
+    neg cents 0 ne and {
+        out 0 (-) putinterval
+        /idx 1 def
+    } if
+    
+    % Assemble final string
+    out idx wstr putinterval
+    /idx idx wstr length add def
+    out idx (.) putinterval
+    /idx idx 1 add def
+    out idx fstr putinterval
+    
+    out
+    end
+} def
+
+
+a_red a_green a_blue setrgbcolor
+newpath
+72 600 moveto
+m_author show
+72 550 moveto
+0 1 a_courses length 1 sub {
+    /i exch def
+    a_courses i get
+    a_grades i get to2dec 
+    makeGradeRow
+    0 25 rmoveto
+} for
+
+showpage

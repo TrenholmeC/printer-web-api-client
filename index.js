@@ -1,4 +1,5 @@
 const {execSync, spawn} = require('node:child_process');
+const {parse_args} = require('./arg_parser');
 const CONFIG = require("./config.json");
 const SCRIPTS = require("./scripts.json");
 let print_jobs = [];
@@ -40,7 +41,9 @@ setInterval(async () => {
         let new_jobs = await res.json();
         for(const job of new_jobs) {
             if(Object.hasOwn(SCRIPTS, job.script)) {
-                let preview = execSync(`{ printf "%%!PS\n/PAuthor (<From: ${job.user} @ ${datef(new Date(job.time))}>) def /PText <${Buffer.from(`${job.args.text}`, 'utf8').toString('hex')}> def /PRed ${job.args.red/255} def /PGreen ${job.args.green/255} def /PBlue ${job.args.blue/255} def\n"; cat ./postscript/single-color-text.ps; } | gs -dSAFER -dBATCH -dNOPAUSE -q -sDEVICE=png16m -r150 -dFirstPage=1 -dLastPage=1 -sOutputFile=- -`, { maxBuffer: 1024 * 1024 * 20  })
+                let ps_args = `/m_author (<From: ${job.user} @ ${datef(new Date(job.time))}>) def\n`;
+                ps_args += parse_args(job.args);
+                let preview = execSync(`{ printf "%%!PS\n${ps_args}"; cat ./postscript/${job.script}.ps; } | gs -dSAFER -dBATCH -dNOPAUSE -q -sDEVICE=png16m -r150 -dFirstPage=1 -dLastPage=1 -sOutputFile=- -`, { maxBuffer: 1024 * 1024 * 20  })
                 await image_post(`printer/preview/${job.id}`, preview);
                 await post(`printer/update/${job.id}`, {status: "PIQ"});
                 job.status = "PIQ";
@@ -56,15 +59,21 @@ setInterval(async () => {
     if(printing) {
         let status = execSync(`ipptool -c ${CONFIG.ipp} ./job-info.test | awk -F, '$2 == "${job.id}" {print $3}'`, {encoding: "utf-8"});
         if(status.includes("completed")) {
-            await post(`printer/update/${job.id}`, {status: "CSP"});
             print_jobs.shift();
             printing = false;
+            if(CONFIG.rpi) {
+                const jpegBuffer = execSync('rpicam-still -n -o -', {
+                    maxBuffer: 1024 * 1024 * 20 // Increase buffer limit to 20MB for high-res photos
+                });
+                await image_post(`printer/print/${job.id}`, jpegBuffer);
+            }
+            await post(`printer/update/${job.id}`, {status: "CSP"});
         }
     } else if(print_jobs.length > 0) {
-        execSync(`{ printf "%%!PS\n/PAuthor (<From: ${job.user} @ ${datef(new Date(job.time))}>) def /PText <${Buffer.from(`${job.args.text}`, 'utf8').toString('hex')}> def /PRed ${job.args.red/255} def /PGreen ${job.args.green/255} def /PBlue ${job.args.blue/255} def\n"; cat ./postscript/single-color-text.ps; } | lp -d ${CONFIG.dev} -t "${job.id}"`)
+        let ps_args = `/m_author (<From: ${job.user} @ ${datef(new Date(job.time))}>) def\n`;
+        ps_args += parse_args(job.args);
+        execSync(`{ printf "%%!PS\n${ps_args}"; cat ./postscript/${job.script}.ps; } | lp -d ${CONFIG.dev} -t "${job.id}"`);
         printing = true;
     }
 
 }, 10_000);
-
-//execSync(`{ printf "%%!PS\n/PAuthor (<From: ${keys[req.body.key].name} @ ${timestamp}>) def /PText <${Buffer.from(`${req.body.text}`, 'utf8').toString('hex')}> def /PRed ${req.body.red/255} def /PGreen ${req.body.green/255} def /PBlue ${req.body.blue/255} def\n"; cat ./postscript/single-color-text.ps; } | lpr -P canon_printer`, { encoding: 'utf8' })
