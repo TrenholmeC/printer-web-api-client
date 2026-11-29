@@ -62,10 +62,10 @@ setInterval(async () => {
             print_jobs.shift();
             printing = false;
             if(CONFIG.rpi) {
-                const jpegBuffer = execSync('rpicam-still -n -o -', {
+                const pngBuffer = execSync('rpicam-still -n -e png -o -', {
                     maxBuffer: 1024 * 1024 * 20 // Increase buffer limit to 20MB for high-res photos
                 });
-                await image_post(`printer/print/${job.id}`, jpegBuffer);
+                await image_post(`printer/print/${job.id}`, pngBuffer);
             }
             await post(`printer/update/${job.id}`, {status: "CSP"});
         }
