@@ -72,6 +72,7 @@ setInterval(async () => {
     } else if(print_jobs.length > 0) {
         let ps_args = `/m_author (<From: ${job.user} @ ${datef(new Date(job.time))}>) def\n`;
         ps_args += parse_args(job.args);
+        console.log(ps_args);
         execSync(`{ printf "%%!PS\n${ps_args}"; cat ./postscript/${job.script}.ps; } | lp -d ${CONFIG.dev} -t "${job.id}"`);
         printing = true;
     }
