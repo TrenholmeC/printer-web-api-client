@@ -44,7 +44,7 @@
     4 -16 @course makeText
     300 0 rmoveto
     70 25 makeBox
-    4 -16 @grade 10 string cvs makeText
+    4 -16 @grade to2dec makeText
 
     end
     grestore
@@ -106,7 +106,7 @@ m_author show
 0 1 a_courses length 1 sub {
     /i exch def
     a_courses i get
-    a_grades i get to2dec 
+    a_grades i get 
     makeGradeRow
     0 25 rmoveto
 } for

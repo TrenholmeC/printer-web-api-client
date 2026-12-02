@@ -18,8 +18,12 @@ const datef = new Intl.DateTimeFormat('sv-SE', {
 async function post(path, data) {
     return await fetch(CONFIG.api+path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ _key: CONFIG.key, ...data })
+        headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${CONFIG.key}`
+        },
+        body: JSON.stringify(data)
     });
 }
 
@@ -28,7 +32,8 @@ async function image_post(path, data) {
         method: 'POST',
         headers: {
             'Content-Type': 'image/png',
-            'Content-Length': data.length
+            'Content-Length': data.length,
+            'Authorization': `Bearer ${CONFIG.key}`
         },
         body: data
     });
